@@ -21,6 +21,21 @@ document.addEventListener('mouseenter', function(e) {
     });
 }, true);
 
+// ======================
+// SLOT UNLOCKS
+// Engine: a slot can only be selected (and so spent on) once the total land rank
+// - the sum of FarmRank[0] over every plot - reaches NinjaInfo[37][slot].
+// ======================
+function getLandrankSlotUnlockReq(id) {
+    const req = window.farmingState?.landRank?.upgrades?.[id]?.unlock ?? window.NinjaInfo?.[37]?.[id];
+    return req == null ? 0 : Number(req);
+}
+
+function isLandrankSlotUnlocked(id) {
+    const total = window.farmingState?.landRank?.stats?.totalSum ?? 0;
+    return total >= getLandrankSlotUnlockReq(id);
+}
+
 function renderLandrankGrid() {
     const grid = document.getElementById('landrank-grid');
     if (!grid) return;
@@ -49,9 +64,13 @@ function renderLandrankGrid() {
         const icon = slot.querySelector('.landrank-slot-icon');
         const imgUrl = window.imageLinks?.landrank?.[i];
         icon.innerHTML = (level >= 1 && imgUrl) ? `<img src="${imgUrl}" alt="">` : '';
+        const unlocked = !upgrades || isLandrankSlotUnlocked(i);
+        slot.classList.toggle('locked', !unlocked);
+        slot.title = unlocked ? '' : `Locked - needs ${getLandrankSlotUnlockReq(i)} total land rank`;
+        if (!unlocked) slot.querySelector('.landrank-slot-level').textContent = 'Req ' + getLandrankSlotUnlockReq(i);
         const pct = upgrades?.[i]?.getBonusPercentOfMax?.() ?? null;
         const threshEl = slot.querySelector('.landrank-slot-threshold');
-        if (threshEl) threshEl.textContent = pct !== null ? pct.toFixed(0) + '%' : '';
+        if (threshEl) threshEl.textContent = (unlocked && pct !== null) ? pct.toFixed(0) + '%' : '';
     });
 
     // Update stats panel
@@ -391,6 +410,9 @@ function runLandrankOptimizer() {
     const allocMode    = document.querySelector('input[name="alloc-mode"]:checked')?.value ?? 'none';
     const utilityMaxed = document.getElementById('rule-utility-upgrades')?.checked ?? false;
 
+    // Only slots the total land rank has unlocked can take points.
+    const groupIds = (g) => upgrades.filter(u => u.group === g && isLandrankSlotUnlocked(u.id)).map(u => u.id);
+
     // ── Step 1: Reset all upgrade levels to 0 ──
     upgrades.forEach(u => { u.currentLevel = 0; });
     let pointsLeft = stats.totalSum;
@@ -400,7 +422,7 @@ function runLandrankOptimizer() {
 
     // Helper to allocate Production group greedily (shared by both modes)
     const _runProductionGreedy = (pool, capTarget = Infinity) => {
-        const productionIds = [1, 8, 17];
+        const productionIds = [1, 8, 17].filter(isLandrankSlotUnlocked);
         const savedCnt10k   = window.farmingState.gmoCropCounts['10000'];
         const savedCnt100k  = window.farmingState.gmoCropCounts['100000'];
         window.farmingState.gmoCropCounts['10000']  = stats.PlotCount || 0;
@@ -409,9 +431,9 @@ function runLandrankOptimizer() {
         const _e28 = window.farmingState.market.exotic?.find(u => u.index === 48)?.getBonus() || 0;
         const _e29 = window.farmingState.market.exotic?.find(u => u.index === 49)?.getBonus() || 0;
         const _roll = 1 + (_b + _e28 + _e29) / 100;
-        const _cv   = () => calculateCropsBonusValue(0, 69420) * _roll;
+        const _cv   = () => calculateCropsBonusValue(0, 69420, true) * _roll;
         let rem = pool;
-        if (rem > 0 && upgrades[1].currentLevel === 0) { upgrades[1].currentLevel = 1; rem--; }
+        if (rem > 0 && isLandrankSlotUnlocked(1) && upgrades[1].currentLevel === 0) { upgrades[1].currentLevel = 1; rem--; }
         if (typeof calculateCropsBonusValue === 'function') {
             let safety = 0;
             while (rem > 0 && safety++ < 100000) {
@@ -441,7 +463,7 @@ function runLandrankOptimizer() {
         if (utilityPool > 0) {
             const maxLV = typeof getLandRank5thColumnMaxLV === 'function' ? getLandRank5thColumnMaxLV() : 1;
             let rem = utilityPool;
-            for (const u of upgrades.filter(u => u.group === 'Utility')) {
+            for (const u of upgrades.filter(u => u.group === 'Utility' && isLandrankSlotUnlocked(u.id))) {
                 if (rem <= 0) break;
                 const alloc = Math.min(maxLV, rem);
                 u.currentLevel = alloc; rem -= alloc;
@@ -465,7 +487,7 @@ function runLandrankOptimizer() {
         // Step 2: Utility upgrades — max if checkbox checked
         if (utilityMaxed) {
             const maxLV = typeof getLandRank5thColumnMaxLV === 'function' ? getLandRank5thColumnMaxLV() : 1;
-            for (const u of upgrades.filter(u => u.group === 'Utility')) {
+            for (const u of upgrades.filter(u => u.group === 'Utility' && isLandrankSlotUnlocked(u.id))) {
                 const alloc = Math.min(maxLV, pointsLeft);
                 u.currentLevel = alloc; pointsLeft -= alloc;
             }
@@ -496,104 +518,81 @@ function runLandrankOptimizer() {
         pointsLeft = 0;
     }
 
-    // ── Step 5: Evolution greedy (IDs 0, 3, 10, 15) ──
+    // ── Shared greedy: one point at a time to the unlocked upgrade whose score rises most.
+    // Returns the points it could not spend (group capped, or no upgrade still gains).
+    const _greedy = (ids, score, pool, capped = () => false) => {
+        let safetyNet = 0;
+        while (pool > 0 && safetyNet++ < 100000) {
+            if (capped()) break;
+            const base = score();
+            let bestId = -1, bestDelta = 0;
+            for (const id of ids) {
+                upgrades[id].currentLevel++;
+                const delta = score() - base;
+                upgrades[id].currentLevel--;
+                if (delta > bestDelta) { bestDelta = delta; bestId = id; }
+            }
+            if (bestId === -1) break;
+            upgrades[bestId].currentLevel++;
+            pool--;
+        }
+        return pool;
+    };
+
+    // ── Step 5: Evolution (IDs 0, 3, 10, 15) ──
     // Score = calculateNextCropChance(999) — multiplicative interactions handled automatically.
-    const evoUpgIds  = upgrades.filter(u => u.group === 'Evolution').map(u => u.id);
+    const evoUpgIds  = groupIds('Evolution');
     const evoCap     = typeof getEvolutionCap === 'function' ? getEvolutionCap() : null;
     const evoCapVal  = evoCap ? evoCap.multiplierNeeded : Infinity;
+    const _evoScore  = () => calculateNextCropChance(999);
+    const runEvo     = (pool) => typeof calculateNextCropChance === 'function'
+        ? _greedy(evoUpgIds, _evoScore, pool, () => _evoScore() >= evoCapVal)
+        : pool;
 
-    if (typeof calculateNextCropChance === 'function') {
-        let safetyNet = 0;
-        while (evoPool > 0 && safetyNet++ < 100000) {
-            const score = calculateNextCropChance(999);
-            if (score >= evoCapVal) break;
-            const base = score;
-            let bestId = -1, bestDelta = 0;
-            for (const id of evoUpgIds) {
-                upgrades[id].currentLevel++;
-                const delta = calculateNextCropChance(999) - base;
-                upgrades[id].currentLevel--;
-                if (delta > bestDelta) { bestDelta = delta; bestId = id; }
-            }
-            if (bestId === -1 || bestDelta <= 0) break;
-            upgrades[bestId].currentLevel++;
-            evoPool--;
-        }
-        // If evo hit cap early, split leftover evo points evenly into OG and soil pools
-        if (evoPool > 0) {
-            const half = Math.floor(evoPool / 2);
-            ogPool   += half;
-            soilPool += evoPool - half;
-            evoPool   = 0;
-        }
-    }
-
-    // ── Step 6: OG greedy (IDs 7, 11, 18) ──
+    // ── Step 6: OG (IDs 7, 11, 18) ──
     // Score = calculateNextOGChance(0) — feeds getLandRankUpgBonusTOTAL(3) internally.
-    const ogUpgIds  = upgrades.filter(u => u.group === 'Overgrowth').map(u => u.id);
+    const ogUpgIds  = groupIds('Overgrowth');
     const OG_MAX    = 30;
+    const runOG     = (pool) => typeof calculateNextOGChance === 'function'
+        ? _greedy(ogUpgIds, () => calculateNextOGChance(0), pool,
+              () => typeof getMaxOGCount === 'function' && getMaxOGCount() >= OG_MAX)
+        : pool;
 
-    if (typeof calculateNextOGChance === 'function') {
-        let safetyNet = 0;
-        while (ogPool > 0 && safetyNet++ < 100000) {
-            if (typeof getMaxOGCount === 'function' && getMaxOGCount() >= OG_MAX) break;
-            const base = calculateNextOGChance(0);
-            let bestId = -1, bestDelta = 0;
-            for (const id of ogUpgIds) {
-                upgrades[id].currentLevel++;
-                const delta = calculateNextOGChance(0) - base;
-                upgrades[id].currentLevel--;
-                if (delta > bestDelta) { bestDelta = delta; bestId = id; }
-            }
-            if (bestId === -1 || bestDelta <= 0) break;
-            upgrades[bestId].currentLevel++;
-            ogPool--;
-        }
-    }
-
-    // ── Step 7: Soil Exp greedy (IDs 2, 6, 13) ──
+    // ── Step 7: Soil Exp (IDs 2, 6, 13) ──
     // Score = chainBonus × landRankBonus, matching processSoilRank factors.
-    const soilUpgIds  = upgrades.filter(u => u.group === 'SoilExp').map(u => u.id);
+    const soilUpgIds  = groupIds('SoilExp');
     const _soilScore  = () =>
         (1 + (upgrades[2].getBonus() * (stats.first || 0)) / 100) *
         getLandRankUpgBonusTOTAL(2).toMulti();
+    const runSoil     = (pool) => typeof getLandRankUpgBonusTOTAL === 'function'
+        ? _greedy(soilUpgIds, _soilScore, pool)
+        : pool;
 
-    if (typeof getLandRankUpgBonusTOTAL === 'function') {
-        let safetyNet = 0;
-        while (soilPool > 0 && safetyNet++ < 100000) {
-            const base = _soilScore();
-            let bestId = -1, bestDelta = 0;
-            for (const id of soilUpgIds) {
-                upgrades[id].currentLevel++;
-                const delta = _soilScore() - base;
-                upgrades[id].currentLevel--;
-                if (delta > bestDelta) { bestDelta = delta; bestId = id; }
-            }
-            if (bestId === -1 || bestDelta <= 0) break;
-            upgrades[bestId].currentLevel++;
-            soilPool--;
-        }
-    }
-
-    // ── Step 8: Farm Exp greedy (IDs 5, 12, 16) — all treated as additive ──
-    const farmExpUpgIds = upgrades.filter(u => u.group === 'FarmExp').map(u => u.id);
+    // ── Step 8: Farm Exp (IDs 5, 12, 16) — all treated as additive ──
+    const farmExpUpgIds = groupIds('FarmExp');
     const _farmExpScore = () => farmExpUpgIds.reduce((sum, id) => sum + upgrades[id].getBonus(), 0);
+    const runFarmExp    = (pool) => _greedy(farmExpUpgIds, _farmExpScore, pool);
 
-    if (farmExpPool > 0) {
-        let safetyNet = 0;
-        while (farmExpPool > 0 && safetyNet++ < 100000) {
-            const base = _farmExpScore();
-            let bestId = -1, bestDelta = 0;
-            for (const id of farmExpUpgIds) {
-                upgrades[id].currentLevel++;
-                const delta = _farmExpScore() - base;
-                upgrades[id].currentLevel--;
-                if (delta > bestDelta) { bestDelta = delta; bestId = id; }
-            }
-            if (bestId === -1 || bestDelta <= 0) break;
-            upgrades[bestId].currentLevel++;
-            farmExpPool--;
-        }
+    // Evo leftover (cap reached early) is split evenly into the OG and Soil pools.
+    const evoLeft = runEvo(evoPool);
+    const evoHalf = Math.floor(evoLeft / 2);
+    ogPool   += evoHalf;
+    soilPool += evoLeft - evoHalf;
+
+    let leftover = runOG(ogPool);
+    leftover = runSoil(soilPool) + leftover;
+    leftover = runFarmExp(farmExpPool) + leftover;
+
+    // ── Step 9: leftovers (auto mode only) ──
+    // Points a group could not spend - OG at its cap, evo at its cap, a group with no unlocked
+    // slot yet - go to the groups that can still use them: evo and soil evenly (the same rule
+    // as an evo leftover), then OG, then Farm Exp. Manual mode keeps its group caps as maxima.
+    if (allocMode !== 'manual' && leftover > 0) {
+        const half = Math.floor(leftover / 2);
+        leftover = runEvo(half) + (leftover - half);
+        leftover = runSoil(leftover);
+        leftover = runOG(leftover);
+        leftover = runFarmExp(leftover);
     }
 
     // ── Update stats ──

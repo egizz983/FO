@@ -444,7 +444,8 @@ window.getFarmingBreakdowns = function() {
                     total: "Total:" + "PLACEHOLDER%",
                     items: [
                         { label: "Agricultural Appreciation", value: "+" + getTalentNumber(1,206).toFixed(2) + "%", threshold: getTalentNumberPercentOfMax(1,206).toFixed(2) + "%" },
-                        { label: "Rank Boost", value: "+" + (window.farmingState?.market?.day?.find(u => u.index === 9)?.getBonus() || 0).toFixed(2) + "%", threshold: getLevelPercentage(window.farmingState?.market?.day?.find(u => u.index === 9)?.getRawLevel() || 0, 500 + getGridBonus(171)).toFixed(2) + "%" },
+                        // Menagerie boost 19: 50% per level (engine base CustomLists.Research[58][19] = 50)
+                        { label: "Menagerie Land Rank EXP", value: "x" + (50 * (window.farmingState?.miscBonuses?.menagerieLandRankLv || 0)).toMulti().toFixed(2), threshold: "Linear" },
                         { label: "Stableroot I", value: "+" + (window.farmingState?.market?.exotic?.find(u => u.index === 29)?.getBonus() || 0).toFixed(2) + "%", threshold: window.farmingState?.market?.exotic?.find(u => u.index === 29)?.getBonusPercentOfMax().toFixed(2) + "%" },
                         { label: "Stableroot II", value: "+" + (window.farmingState?.market?.exotic?.find(u => u.index === 30)?.getBonus() || 0).toFixed(2) + "%", threshold: window.farmingState?.market?.exotic?.find(u => u.index === 30)?.getBonusPercentOfMax().toFixed(2) + "%" },
                         { label: "Stableroot III", value: "+" + (window.farmingState?.market?.exotic?.find(u => u.index === 31)?.getBonus() || 0).toFixed(2) + "%", threshold: window.farmingState?.market?.exotic?.find(u => u.index === 31)?.getBonusPercentOfMax().toFixed(2) + "%" },

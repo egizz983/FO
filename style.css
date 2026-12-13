@@ -630,6 +630,11 @@
     background: rgba(255,255,255,0.05);
 }
 
+.landrank-slot.locked {
+    opacity: 0.35;
+    filter: grayscale(1);
+}
+
 .landrank-slot.selected {
     border-color: #f0c060;
     background: rgba(240,192,96,0.12);
