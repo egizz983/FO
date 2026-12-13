@@ -2381,7 +2381,7 @@ function calculateGrowthRate() {
   const speedGMO   = window.farmingState?.market?.night?.find(u => u.index === 12)?.getBonus() || 0;
   const Daymarket  = window.farmingState?.market?.day?.find(u => u.index === 4)?.getBonus()  || 0;
   const alchBonus    = getVialBonus(64,window.farmingState?.alchemy?.ricecakoradeBonus); // vial 64
-  const exoticBonus  = window.farmingState?.market?.exalted?.find(u => u.index === 50)?.getBonus() || 0;
+  const exoticBonus  = window.farmingState?.market?.exotic?.find(u => u.index === 50)?.getBonus() || 0;
   const winBonus     = getWinBonus(2);
 
   return (
