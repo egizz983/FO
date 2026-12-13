@@ -217,7 +217,8 @@ window.farmingState = {
         Writhing_Grimoire: 0,   // Writhing Grimoire (Grimoire[36]) 
         evoSkillMastery200: 1.0, // 1.15× (multiplicative at 200 total Farming levels) Lv0_1[16] > 200 ? 1.15 : 1
         evoSkullShop: 0,   // × Crop Evolution Chance (multiplicative) OptLacc[229] 
-        evoButtonPressCount: 0,   // Evolution Button  press count → OptLacc[594] (+0.25× per level multiplicative, calculated later)
+        menagerieLandRankLv: 0,   // Menagerie boost 19 "x Land Rank EXP for all Farming Plots" level → Menagerie[3][19] (+50% per level; engine shows it but the payout never reads it)
+        evoButtonPressCount: 0,  // Evolution Button  press count → OptLacc[594] (+0.25× per level multiplicative, calculated later)
         meritocracybonusid: 0, //OptLacc[453] 
         meritocracycanvote: 0, //OptLacc[472]
         clamworksLevel: 0,   // Clamworks level → OptLacc[464] 

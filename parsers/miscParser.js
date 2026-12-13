@@ -54,6 +54,7 @@ window.parseMiscBonusesData = function(data, state = window.farmingState) {
     let Ribbon       = parseJsonField("Ribbon");
     let compass       = parseJsonField("Compass");
     let dream        = parseJsonField("Dream");
+    let menagerie    = parseJsonField("Menagerie");
 
     // ======================
     //  PARSE  ARRAY
@@ -135,6 +136,7 @@ window.parseMiscBonusesData = function(data, state = window.farmingState) {
     state.miscBonuses.emperorSetBonus        = String(optLacc[379] || "").includes("EMPEROR_SET") ? 20 : 0; //Emperor SetBonus (20% if set equipped, 0% otherwise) -  OptLacc[379]
     state.miscBonuses.kattlekrukSetBonus     = String(optLacc[379] || "").includes("KATTLEKRUK_SET") ? 5 : 0; //Kattlekruk SetBonus +5 max lvl -  OptLacc[379]
     state.miscBonuses.evoButtonPressCount              = safeGet(optLacc, 594); //Evolution Button (raw hold press count)
+    state.miscBonuses.menagerieLandRankLv    = safeGet(menagerie, 3, 19); //Menagerie boost 19 level (x Land Rank EXP, display only) - Menagerie[3][19]
     state.miscBonuses.meritocracybonusid     = safeGet(optLacc, 453); //Meritocracy Bonus ID - OptLacc[453]
     state.miscBonuses.meritocracycanvote     = safeGet(optLacc, 472); //Meritocracy Can Vote flag - OptLacc[472]
     state.miscBonuses.clamworksLevel         = safeGet(optLacc, 464); //Clamworks level - OptLacc[464]

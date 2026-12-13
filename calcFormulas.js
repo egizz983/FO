@@ -1602,7 +1602,9 @@ function getCropValueCap() {
  * @returns {number} Final capped crop value multiplier
  */
 
-function calculateCropsBonusValue(plotIndex, mode) {
+// unrounded = true skips the engine's Math.round on the deterministic path. The optimizer scores
+// with it: one land rank point can add < 0.5 to a small crop value, which rounds to no gain.
+function calculateCropsBonusValue(plotIndex, mode, unrounded = false) {
 
 
     // ──────────────────────────────────────────────────────────────
@@ -1626,12 +1628,9 @@ function calculateCropsBonusValue(plotIndex, mode) {
     if (mode === 69420) {
         
 
-        uncapped = Math.round(
-            landFactor *
-            basketFactor *
-            rankMultiplier
-        );
-        
+        const raw = landFactor * basketFactor * rankMultiplier;
+        uncapped = unrounded ? raw : Math.round(raw);
+
     } else {
         
 
