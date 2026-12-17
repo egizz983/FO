@@ -440,7 +440,7 @@ window.getFarmingBreakdowns = function() {
                     ]
                 },
                 {
-                    name: "Engine Uses these only for Display , they do not give you any extra exp boost",
+                    name: "Landrank Exotic",
                     total: "Total:" + "PLACEHOLDER%",
                     items: [
                         { label: "Agricultural Appreciation", value: "+" + getTalentNumber(1,206).toFixed(2) + "%", threshold: getTalentNumberPercentOfMax(1,206).toFixed(2) + "%" },
