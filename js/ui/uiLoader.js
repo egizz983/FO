@@ -6,7 +6,7 @@ async function loadUIpartials() {
     ];
 
     await Promise.all(partials.map(async ({ url, targetId }) => {
-        const response = await fetch(url);
+        const response = await fetch(url, { cache: 'no-cache' });
         const html = await response.text();
         const container = document.getElementById(targetId);
         if (container) {
@@ -21,7 +21,7 @@ async function loadUIpartials() {
     ];
 
     await Promise.all(nestedPartials.map(async ({ url, targetId }) => {
-        const response = await fetch(url);
+        const response = await fetch(url, { cache: 'no-cache' });
         const html = await response.text();
         const container = document.getElementById(targetId);
         if (container) {
