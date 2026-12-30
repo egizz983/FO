@@ -34,6 +34,7 @@ window.parseLandRankData = function(data, state = window.farmingState) {
         const ranks = farmRank[0];
         const allocated = farmRank[2];
 
+        state.landRank.plotRanks = ranks;
         state.landRank.stats.totalSum = ranks.reduce((a, b) => a + b, 0);
         const unlockedPlots = ranks.filter(r => r > 0).length;
         state.landRank.stats.average = unlockedPlots > 0 ? state.landRank.stats.totalSum / unlockedPlots : 0;

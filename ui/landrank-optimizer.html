@@ -3,31 +3,30 @@
 
     <div class="landrank-layout">
 
-        <!-- Land Rank Database Grid -->
-        <div class="landrank-db-panel">
-            <h3 class="landrank-db-title">Land Rank Database</h3>
-            <div class="landrank-grid" id="landrank-grid"></div>
-            <div class="landrank-info-bar">
-                <div class="landrank-info-name" id="landrank-info-name">— Select a Bonus —</div>
-                <div class="landrank-info-desc" id="landrank-info-desc"></div>
-            </div>
-        </div>
+        <!-- Land Rank Database: drawn by renderLandrank.js. The stats sit above its RANK PTS box. -->
+        <div class="lr-board-wrap">
+            <div class="lr-board" id="landrank-board"></div>
 
-        <!-- Stats Panel (right of grid) -->
-        <div class="landrank-stats-panel">
-            <h3 class="landrank-db-title" style="font-size:1.05rem;">Stats</h3>
-            <div class="landrank-stats-list" id="landrank-stats-list">
-                <div class="landrank-stat-row">
-                    <span class="landrank-stat-name">No data loaded</span>
-                    <span class="landrank-stat-val">—</span>
+            <!-- Stats Panel (right of grid) -->
+            <div class="landrank-stats-panel">
+                <h3 class="landrank-db-title" style="font-size:1.05rem;">Stats</h3>
+                <div class="landrank-stats-list" id="landrank-stats-list">
+                    <div class="landrank-stat-row">
+                        <span class="landrank-stat-name">No data loaded</span>
+                        <span class="landrank-stat-val">—</span>
+                    </div>
                 </div>
             </div>
         </div>
+
+        <!-- Right of the board: rules, then what they lead to -->
+        <div class="landrank-right">
 
         <!-- Rule Set Panel -->
         <div class="landrank-ruleset-panel">
             <h3 class="landrank-db-title" style="font-size:1.05rem;">Rule Set</h3>
             <div class="landrank-ruleset-list">
+                <div class="landrank-rule-group">
                 <label class="landrank-rule-row">
                     <input type="checkbox" id="rule-utility-upgrades" class="landrank-rule-check" checked>
                     <span class="landrank-rule-label">Utility Upgrades Max<br><span class="landrank-rule-sub">(5th column)</span></span>
@@ -36,8 +35,9 @@
                         <span class="landrank-tooltip-box">When enabled, Utility upgrades will be set to max. When disabled, they will be set to 0.</span>
                     </span>
                 </label>
+                </div>
                 <!-- Allocation mode — mutually exclusive via radio group -->
-                <div class="landrank-rule-divider"></div>
+                <div class="landrank-rule-group">
                 <label class="landrank-rule-row">
                     <input type="radio" name="alloc-mode" id="rule-alloc-none" class="landrank-rule-check" value="none" checked onchange="toggleAllocMode()">
                     <span class="landrank-rule-label">IDK what am doing just optimize </span>
@@ -55,8 +55,9 @@
                     <div class="landrank-manual-divider"></div>
                     <div id="manual-alloc-inputs"></div>
                 </div>
+                </div>
                 <!-- Farm Exp Points -->
-                <div class="landrank-rule-divider"></div>
+                <div class="landrank-rule-group">
                 <div class="landrank-rule-row">
                     <span class="landrank-rule-label">Farm Exp Points<br><span class="landrank-rule-sub"></span></span>
                     <span class="landrank-tooltip-wrap">
@@ -65,8 +66,9 @@
                     </span>
                     <input type="number" class="landrank-manual-input" id="rule-farmexp-points" min="0" value="0" style="width:70px;">
                 </div>
+                </div>
                 <!-- Evolution Cap -->
-                <div class="landrank-rule-divider"></div>
+                <div class="landrank-rule-group">
                 <label class="landrank-rule-row">
                     <input type="checkbox" id="rule-evolution-cap" class="landrank-rule-check" onchange="toggleEvolutionCap()">
                     <span class="landrank-rule-label">Evolution Cap</span>
@@ -93,6 +95,7 @@
                         <input type="number" class="landrank-manual-input" id="evolution-cap-chance" min="0.000001" max="100" step="any" value="50" oninput="updateEvolutionCapStat()">
                     </div>
                 </div>
+                </div>
 
             </div>
         </div>
@@ -103,11 +106,16 @@
             <div class="crop-picker-grid" id="crop-picker-grid"></div>
         </div>
 
+        <!-- Results: save vs board, filled by renderLandrankResults() -->
+        <div class="landrank-results-panel">
+            <h3 class="landrank-db-title" style="font-size:1.05rem;">Results per Collect All
+                <span class="landrank-tooltip-wrap">
+                    <span class="landrank-tooltip-icon">?</span>
+                    <span class="landrank-tooltip-box">Average for all plots together, using the game's own collect formulas. Every crop type is shown at the same OG, but higher types take longer to get there. Crops are the same for every type.</span>
+                </span>
+            </h3>
+            <div class="landrank-results" id="landrank-results"></div>
+        </div>
+        </div>
     </div>
-    <div class="landrank-action-bar">
-        <button class="landrank-optimize-btn" id="landrank-optimize-btn" onclick="runLandrankOptimizer()">Optimize</button>
-        <button class="landrank-optimize-btn landrank-btn-reset" onclick="resetLandrankUpgrades()">Reset Upgrades</button>
-        <button class="landrank-optimize-btn landrank-btn-default" onclick="defaultLandrankUpgrades()">Default To SaveData</button>
-    </div>
-
 </div>

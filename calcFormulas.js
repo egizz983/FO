@@ -2333,15 +2333,73 @@ function calculateNextOGChance(t) {
 // exceeds 1000×/50× GrowthReq). During active play the plain branch always applies: random < raw.
 // Threshold: chance where ~1 OG is expected per day at typical cycle rates (not just display rounding).
 // Hard-capped at 30.
+const OG_GAME_MAX = 30;
+const OG_CHANCE_CUTOFF = 8e-6; // tuned to match ~21 OG cap at typical late-game bonus levels
+
 function getMaxOGCount() {
-    const OG_GAME_MAX = 30;
-    const THRESHOLD = 8e-6; // tuned to match ~21 OG cap at typical late-game bonus levels
     for (let t = 0; t < OG_GAME_MAX; t++) {
-        if (calculateNextOGChance(t) < THRESHOLD) {
+        if (calculateNextOGChance(t) < OG_CHANCE_CUTOFF) {
             return t;
         }
     }
     return OG_GAME_MAX;
+}
+
+// ========================== Collect All ==========================
+// What one Collect All pays, summed over every plot. Averages: the game rolls the vine and
+// the product doubler per plot. OG is taken at the OG Cap.
+
+const collectMarketBonus = (list, index) => window.farmingState.market[list]?.find(u => u.index === index)?.getBonus() || 0;
+
+// CropsOnVine x 2^OG x CropsBonusValue
+function getCropsPerCollect() {
+    const state = window.farmingState;
+    const gemVine = 20 * c.asNumber(state.GemItemsPurchased?.[139]);
+    // Stronger Vines (day 3) is stored as a fraction, the exotics as percents
+    const vine = 1 + collectMarketBonus('day', 3) +
+        (gemVine + collectMarketBonus('exotic', 51) + collectMarketBonus('exotic', 52) + collectMarketBonus('exotic', 53)) / 100;
+
+    // Product doubler: n products, or n + 1 with the leftover chance. The cap applies to each roll.
+    const doubler = 1 + (collectMarketBonus('day', 7) + collectMarketBonus('exotic', 48) + collectMarketBonus('exotic', 49)) / 100;
+    const n = Math.floor(doubler), cap = getCropValueCap();
+
+    // Each plot's crop value uses its own rank; calculateCropsBonusValue uses the first plot's
+    const { upgrades, stats, plotRanks } = state.landRank;
+    const rankMulti = (rank) => 1 + (upgrades[1].getBonus() * rank + (state.miscBonuses.votingBonus29 || 0)) / 100;
+    const first = stats.first || 0;
+    const base = calculateCropsBonusValue(0, 69420, true) / rankMulti(first);
+    let cropValue = 0;
+    for (let i = 0; i < (stats.PlotCount || 0); i++) {
+        const value = base * rankMulti(plotRanks?.[i] ?? first);
+        const rolled = (count) => Math.min(cap, Math.round(count * value));
+        cropValue += (1 - (doubler - n)) * rolled(n) + (doubler - n) * rolled(n + 1);
+    }
+    return vine * Math.pow(2, getMaxOGCount()) * cropValue;
+}
+
+// PlotRankGain: the land rank exp multiplier outside the land rank upgrades
+function getPlotRankGain() {
+    const additive = collectMarketBonus('day', 9) + collectMarketBonus('exotic', 29) +
+        collectMarketBonus('exotic', 30) + collectMarketBonus('exotic', 31);
+    return (1 + 50 * c.asNumber(window.farmingState.miscBonuses.menagerieLandRankLv) / 100) *
+        (1 + getTalentNumber(1, 206) / 100) *
+        (1 + additive / 100) *
+        (1 + collectMarketBonus('exotic', 32) / 100) *
+        (1 + collectMarketBonus('exotic', 33) / 100);
+}
+
+// Land rank exp for crop type 0 (Basic). Type t pays (t + 1) times this at the same OG.
+// Every plot is boosted by the rank of the plot before it; the first one by its own.
+function getLandRankExpPerCollect() {
+    const { upgrades, stats, plotRanks } = window.farmingState.landRank;
+    const soilBoost = upgrades[2].getBonus();
+    let plots = 0;
+    for (let i = 0; i < (stats.PlotCount || 0); i++) {
+        const previous = plotRanks?.[Math.max(0, i - 1)] ?? stats.first ?? 0;
+        if (i === 0 || previous >= 1) plots += 1 + soilBoost * previous / 100;
+    }
+    return plots * (1 + collectMarketBonus('day', 9) / 100) * getLandRankUpgBonusTOTAL(2).toMulti() *
+        Math.max(1, getPlotRankGain()) * Math.pow(2, getMaxOGCount());
 }
 
 function OGMulti(){
